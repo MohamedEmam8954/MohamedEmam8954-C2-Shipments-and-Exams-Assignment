@@ -1,250 +1,452 @@
 ﻿using System.Globalization;
 using System.Text;
 
+// Fixed current UTC time from the assignment
+DateTime currentUtc = new DateTime(
+    2026, 12, 24, 15, 0, 0,
+    DateTimeKind.Utc
+);
+
+// 01 REGISTRATION DESK
 string acceptanceShFormat = "";
 
+while (true)
+{
+    Console.WriteLine("Shipment reference:");
+    string? shipmentReferenceInput = Console.ReadLine()?.Trim();
 
-
-    //    // 01 REGISTRATION DESK
-    while(true)
+    if (shipmentReferenceInput is null ||
+        !shipmentReferenceInput.StartsWith(
+            "SH-",
+            StringComparison.OrdinalIgnoreCase))
     {
-        Console.WriteLine("Shipment reference: ");
-        string? shipmentReferenceInput = Console.ReadLine();
-      
-        if (shipmentReferenceInput is not null)
-        {
-
-            if (!shipmentReferenceInput.ToLower().Contains("sh-"))
-            {
-                Console.WriteLine("Invalid reference. Use SH- and 4 digits.");
-
-            }
-            else
-            {
-                string[] shipReferenceAndDigit = shipmentReferenceInput.Split('-');
-
-                if (shipReferenceAndDigit.Length!=2||!shipReferenceAndDigit[1].All(char.IsDigit) || shipReferenceAndDigit[1].Length != 4)
-                {
-                    Console.WriteLine("Invalid reference. Use SH- and 4 digits.");
-                }
-                else
-                {
-                    string makeShCaptial = shipReferenceAndDigit[0].ToUpper();
-                    acceptanceShFormat = makeShCaptial + '-' + shipReferenceAndDigit[1];
-                break;
-
-                   
-
-                }
-            }
-
-        }
-        else
-        {
-            Console.WriteLine("shipmentReference  Can't be Null");
-        }
+        Console.WriteLine("Invalid reference. Use SH- and 4 digits.");
+        continue;
     }
 
-    // 02 CUSTOMER SERVICE
-    var customerNameFormat = new StringBuilder();
-    while (true)
-    {
-        Console.WriteLine("Customer name:");
-        string? customerNameInput = Console.ReadLine()?.Trim();
-        bool isValidCustomer = !String.IsNullOrWhiteSpace(customerNameInput) && customerNameInput.All(c => char.IsLetter(c) || c == ' ');
-       
+    string[] shipReferenceAndDigit = shipmentReferenceInput.Split('-');
 
-        if (!isValidCustomer)
-        {
-            Console.WriteLine(" Invalid name. Use letters and spaces only.");
-        }
-        else
-        {
-            string removeCenterSpaces = String.Join(" ", customerNameInput!.Split(' ', StringSplitOptions.RemoveEmptyEntries));
-            customerNameFormat.Append(CultureInfo.CurrentCulture.TextInfo.ToTitleCase(removeCenterSpaces!.ToLower()));
+    if (shipReferenceAndDigit.Length != 2 ||
+        shipReferenceAndDigit[1].Length != 4 ||
+        !shipReferenceAndDigit[1].All(char.IsDigit))
+    {
+        Console.WriteLine("Invalid reference. Use SH- and 4 digits.");
+        continue;
+    }
+
+    acceptanceShFormat =
+        "SH-" + shipReferenceAndDigit[1];
+
+    break;
+}
+
+
+// 02 CUSTOMER SERVICE
+string customerNameFormat = "";
+
+while (true)
+{
+    Console.WriteLine("Customer name:");
+    string? customerNameInput = Console.ReadLine()?.Trim();
+
+    bool isValidCustomer =
+        !string.IsNullOrWhiteSpace(customerNameInput) &&
+        customerNameInput.All(c => char.IsLetter(c) || c == ' ');
+
+    if (!isValidCustomer)
+    {
+        Console.WriteLine("Invalid name. Use letters and spaces only.");
+        continue;
+    }
+
+    string removeCenterSpaces = string.Join(
+        " ",
+        customerNameInput!.Split(
+            ' ',
+            StringSplitOptions.RemoveEmptyEntries
+        )
+    );
+
+    customerNameFormat =
+        CultureInfo.CurrentCulture.TextInfo.ToTitleCase(
+            removeCenterSpaces.ToLower()
+        );
+
+    break;
+}
+
+
+// 03 ORIGIN
+string formatOrigin = "";
+
+while (true)
+{
+    Console.WriteLine("Origin (Berlin / Cairo / Dubai):");
+    string? originInput = Console.ReadLine()?.Trim();
+
+    if (string.IsNullOrWhiteSpace(originInput))
+    {
+        Console.WriteLine("Unknown center. Enter Berlin, Cairo or Dubai.");
+        continue;
+    }
+
+    originInput = originInput.ToLower();
+
+    if (originInput != "berlin" &&
+        originInput != "cairo" &&
+        originInput != "dubai")
+    {
+        Console.WriteLine("Unknown center. Enter Berlin, Cairo or Dubai.");
+        continue;
+    }
+
+    formatOrigin =
+        CultureInfo.CurrentCulture.TextInfo.ToTitleCase(originInput);
+
+    break;
+}
+
+
+// DESTINATION
+string destinationFormat = "";
+
+while (true)
+{
+    Console.WriteLine("Destination (Berlin / Cairo / Dubai):");
+    string? destinationInput = Console.ReadLine()?.Trim();
+
+    if (string.IsNullOrWhiteSpace(destinationInput))
+    {
+        Console.WriteLine("Destination is required.");
+        continue;
+    }
+
+    destinationInput = destinationInput.ToLower();
+
+    if (destinationInput != "berlin" &&
+        destinationInput != "cairo" &&
+        destinationInput != "dubai")
+    {
+        Console.WriteLine("Unknown center. Enter Berlin, Cairo or Dubai.");
+        continue;
+    }
+
+    destinationFormat =
+        CultureInfo.CurrentCulture.TextInfo.ToTitleCase(destinationInput);
+
+    if (destinationFormat == formatOrigin)
+    {
+        Console.WriteLine("Destination must be different from origin.");
+        continue;
+    }
+
+    break;
+}
+
+
+// CATEGORY
+string categoryFormat = "";
+
+while (true)
+{
+    Console.WriteLine("Category (Express / Standard / Heavy Cargo):");
+    string? categoryInput = Console.ReadLine()?.Trim();
+
+    if (string.IsNullOrWhiteSpace(categoryInput))
+    {
+        Console.WriteLine("Category is required.");
+        continue;
+    }
+
+    categoryInput = categoryInput.ToLower();
+
+    if (categoryInput != "express" &&
+        categoryInput != "standard" &&
+        categoryInput != "heavy cargo")
+    {
+        Console.WriteLine("Unknown category.");
+        continue;
+    }
+
+    categoryFormat =
+        CultureInfo.CurrentCulture.TextInfo.ToTitleCase(categoryInput);
+
+    break;
+}
+
+
+// 04 REGISTRATION DATE AND TIME
+DateOnly dateFormat;
+TimeOnly timeFormat;
+DateTime registrationDateTime;
+
+TimeZoneInfo originTimeZone =
+    TimeZoneInfo.FindSystemTimeZoneById(GetZoneId(formatOrigin));
+
+while (true)
+{
+    Console.WriteLine("Registration date (yyyy-MM-dd):");
+    string? dateInput = Console.ReadLine();
+
+    Console.WriteLine("Registration time (HH:mm):");
+    string? timeInput = Console.ReadLine();
+
+    bool isValidDate = DateOnly.TryParseExact(
+        dateInput,
+        "yyyy-MM-dd",
+        CultureInfo.InvariantCulture,
+        DateTimeStyles.None,
+        out DateOnly registrationDate
+    );
+
+    bool isValidTime = TimeOnly.TryParseExact(
+        timeInput,
+        "HH:mm",
+        CultureInfo.InvariantCulture,
+        DateTimeStyles.None,
+        out TimeOnly registrationTime
+    );
+
+    if (!isValidDate || !isValidTime)
+    {
+        Console.WriteLine("Invalid date or time. Enter both again.");
+        continue;
+    }
+
+    registrationDateTime =
+        registrationDate.ToDateTime(registrationTime);
+
+    if (originTimeZone.IsInvalidTime(registrationDateTime))
+    {
+        Console.WriteLine("This time does not exist. Enter another time.");
+        continue;
+    }
+
+    if (originTimeZone.IsAmbiguousTime(registrationDateTime))
+    {
+        Console.WriteLine("This time happens twice. Enter another time.");
+        continue;
+    }
+
+    dateFormat = registrationDate;
+    timeFormat = registrationTime;
+
+    break;
+}
+
+
+// 05 OPERATIONS MANAGER
+
+// Calculate dispatch time in origin local time
+DateTime dispatchTime = CalculateDispatchTime(
+    formatOrigin,
+    dateFormat,
+    timeFormat
+);
+
+// Convert dispatch time to UTC
+DateTime dispatchUtc = TimeZoneInfo.ConvertTimeToUtc(
+    dispatchTime,
+    originTimeZone
+);
+
+// Destination time zone
+TimeZoneInfo destinationTimeZone =
+    TimeZoneInfo.FindSystemTimeZoneById(
+        GetZoneId(destinationFormat)
+    );
+
+// Convert dispatch UTC to destination local time
+DateTime dispatchDestinationTime =
+    TimeZoneInfo.ConvertTimeFromUtc(
+        dispatchUtc,
+        destinationTimeZone
+    );
+
+
+// 06 CUSTOMER SERVICE
+
+// Calculate deadline using destination working days
+DateTime deadline = CalculateDeliveryDeadline(
+    destinationFormat,
+    categoryFormat,
+    dispatchDestinationTime
+);
+
+// Convert deadline to UTC
+DateTime deadlineUtc = TimeZoneInfo.ConvertTimeToUtc(
+    deadline,
+    destinationTimeZone
+);
+
+
+// 07 TRACKING TEAM
+
+bool isDelivered;
+
+while (true)
+{
+    Console.WriteLine("Has the shipment been delivered? (yes/no)");
+    string? deliveredInput = Console.ReadLine()?.Trim().ToLower();
+
+    if (deliveredInput == "yes")
+    {
+        isDelivered = true;
         break;
-        }
     }
 
+    if (deliveredInput == "no")
+    {
+        isDelivered = false;
+        break;
+    }
 
-    //03 Every shipment has a route and a category
+    Console.WriteLine("Please enter yes or no.");
+}
 
-    // origin
-    string formatOrigin = "";
 
+DateTime? deliveryUtc = null;
+DateTime? deliveryLocalTime = null;
+
+if (isDelivered)
+{
     while (true)
     {
-        Console.WriteLine("Origin:");
+        Console.WriteLine("Delivery date (yyyy-MM-dd):");
+        string? deliveryDateInput = Console.ReadLine();
 
-        string? originInput = Console.ReadLine();
-      
+        Console.WriteLine("Delivery time (HH:mm):");
+        string? deliveryTimeInput = Console.ReadLine();
 
-        bool isValidOrigin = !string.IsNullOrWhiteSpace(originInput);
-
-        if (!isValidOrigin)
-        {
-            Console.WriteLine("Unknown center. Enter Berlin, Cairo or Dubai.");
-        }
-        else
-        {
-            originInput = originInput!.ToLower();
-            if (originInput != "berlin" && originInput != "cairo" && originInput != "dubai")
-            {
-                Console.WriteLine("Unknown center. Enter Berlin, Cairo or Dubai.");
-
-            }
-            else
-            {
-                formatOrigin = CultureInfo.CurrentCulture.TextInfo.ToTitleCase(originInput);
-                break;
-
-
-            }
-
-        }
-    }
-
-    //  destination
-
-    string? destinationInputFormat;
-    while (true)
-    {
-        Console.WriteLine("Destination: ");
-
-        destinationInputFormat = Console.ReadLine();
-
-        bool isValidDetinaton = !string.IsNullOrWhiteSpace(destinationInputFormat);
-        if (!isValidDetinaton)
-        {
-            Console.WriteLine("the destination is Required");
-        }
-        else
-        {
-            destinationInputFormat = destinationInputFormat!.ToLower();
-            if (destinationInputFormat == formatOrigin.ToLower())
-            {
-                Console.WriteLine("Destination must be different from origin.");
-                continue;
-            }
-            break;
-        }
-    }
-
-    //// CATEGORY
-    ///
-    string? categoryInputFormat;
-  while (true)
-    {
-        Console.WriteLine("Category (Express / Standard / Heavy Cargo):");
-
-      categoryInputFormat = Console.ReadLine();
-
-        bool isValidcategory = !string.IsNullOrWhiteSpace(categoryInputFormat);
-
-        if (!isValidcategory)
-        {
-            Console.WriteLine("the category  is Required");
-        }
-        else
-        {
-            categoryInputFormat = categoryInputFormat!.ToLower();
-            if (categoryInputFormat != "express" && categoryInputFormat != "standard" && categoryInputFormat != "heavy cargo")
-            {
-                Console.WriteLine("Unknown category");
-                continue;
-
-            }
-            break;
-
-
-        }
-    }
-
-    // 04 The registration time is the local time of the origin center
-
-    // Date
-
-    DateOnly dateFormat;
-    TimeOnly timeFormat;
-DateTime datetime;
-
-    while (true)
-    {
-        Console.WriteLine("Registration date (yyyy-MM-dd):");
-        string? dateinput = Console.ReadLine();
-
-        Console.WriteLine("Registration time (HH:mm):");
-        string? hourinput = Console.ReadLine();
-
-        bool isValidDate = DateOnly.TryParseExact(
-            dateinput,
+        bool isValidDeliveryDate = DateOnly.TryParseExact(
+            deliveryDateInput,
             "yyyy-MM-dd",
             CultureInfo.InvariantCulture,
             DateTimeStyles.None,
-            out DateOnly registrationDate
+            out DateOnly deliveryDate
         );
 
-        bool isValidTime = TimeOnly.TryParseExact(
-            hourinput,
+        bool isValidDeliveryTime = TimeOnly.TryParseExact(
+            deliveryTimeInput,
             "HH:mm",
             CultureInfo.InvariantCulture,
             DateTimeStyles.None,
-            out TimeOnly registrationTime
+            out TimeOnly deliveryTime
         );
 
-        if (!isValidDate || !isValidTime)
+        if (!isValidDeliveryDate || !isValidDeliveryTime)
         {
-            Console.WriteLine("Invalid date or time. Enter both again.");
+            Console.WriteLine("Invalid date or time.");
             continue;
         }
 
-        dateFormat = registrationDate;
-        timeFormat = registrationTime;
+        DateTime localDeliveryDateTime =
+            deliveryDate.ToDateTime(deliveryTime);
 
-    string zoneId = getZoneId(formatOrigin);
-        TimeZoneInfo timeZoneInfo =
-            TimeZoneInfo.FindSystemTimeZoneById(zoneId);
-
-   datetime   = dateFormat.ToDateTime(timeFormat);
-
-        if (timeZoneInfo.IsInvalidTime(datetime))
+        if (destinationTimeZone.IsInvalidTime(localDeliveryDateTime) ||
+            destinationTimeZone.IsAmbiguousTime(localDeliveryDateTime))
         {
-            Console.WriteLine("This time does not exist. Enter another time.");
+            Console.WriteLine("Invalid date or time.");
             continue;
         }
-        else if (timeZoneInfo.IsAmbiguousTime(datetime))
+
+        DateTime convertedDeliveryUtc =
+            TimeZoneInfo.ConvertTimeToUtc(
+                localDeliveryDateTime,
+                destinationTimeZone
+            );
+
+        if (convertedDeliveryUtc < dispatchUtc ||
+            convertedDeliveryUtc > currentUtc)
         {
-            Console.WriteLine("This time happens twice. Enter another time.");
+            Console.WriteLine("Delivery time is not possible.");
             continue;
         }
+
+        deliveryLocalTime = localDeliveryDateTime;
+        deliveryUtc = convertedDeliveryUtc;
 
         break;
     }
+}
 
 
-DateTime dispatchTime= CalculateDispatchTime(
-formatOrigin,
-dateFormat,
-timeFormat
+// Calculate shipment status
+string shipmentStatus = GetShipmentStatus(
+    isDelivered,
+    dispatchUtc,
+    deadlineUtc,
+    currentUtc,
+    deliveryUtc
 );
 
-DateTime deadline = CalculateDeliveryDeadline(
-formatOrigin,
-categoryInputFormat,
-datetime
-);
 
-Console.WriteLine(deadline);
+// Calculate trip duration if delivered
+TimeSpan? tripTime = null;
+
+if (isDelivered && deliveryUtc.HasValue)
+{
+    tripTime = CalculateTripTime(
+        dispatchUtc,
+        deliveryUtc.Value
+    );
+}
+
+
+// OUTPUT
+Console.WriteLine();
+Console.WriteLine("========================================");
+Console.WriteLine("         SHIPMENT REPORT");
+Console.WriteLine("========================================");
+
+Console.WriteLine($"Shipment Reference       : {acceptanceShFormat}");
+Console.WriteLine($"Customer Name            : {customerNameFormat}");
+Console.WriteLine($"Origin                   : {formatOrigin}");
+Console.WriteLine($"Destination              : {destinationFormat}");
+Console.WriteLine($"Category                 : {categoryFormat}");
+
+Console.WriteLine("----------------------------------------");
+Console.WriteLine("DISPATCH INFORMATION");
+Console.WriteLine("----------------------------------------");
+
+Console.WriteLine($"Registration Date        : {registrationDateTime:yyyy-MM-dd HH:mm}");
+Console.WriteLine($"Dispatch Time (Origin)   : {dispatchTime:yyyy-MM-dd HH:mm}");
+Console.WriteLine($"Dispatch Time (UTC)      : {dispatchUtc:yyyy-MM-dd HH:mm}");
+Console.WriteLine($"Dispatch Time (Dest.)    : {dispatchDestinationTime:yyyy-MM-dd HH:mm}");
+
+Console.WriteLine("----------------------------------------");
+Console.WriteLine("DELIVERY INFORMATION");
+Console.WriteLine("----------------------------------------");
+
+Console.WriteLine($"Delivery Deadline (Dest.): {deadline:yyyy-MM-dd HH:mm}");
+Console.WriteLine($"Delivery Deadline (UTC)  : {deadlineUtc:yyyy-MM-dd HH:mm}");
+Console.WriteLine($"Shipment Status          : {shipmentStatus}");
+
+if (isDelivered && deliveryLocalTime.HasValue && tripTime.HasValue)
+{
+    Console.WriteLine($"Actual Delivery (Local)  : {deliveryLocalTime:yyyy-MM-dd HH:mm}");
+    Console.WriteLine($"Actual Delivery (UTC)    : {deliveryUtc:yyyy-MM-dd HH:mm}");
+
+    Console.WriteLine(
+        $"Trip Duration            : {tripTime.Value.Days} days, " +
+        $"{tripTime.Value.Hours} hours, " +
+        $"{tripTime.Value.Minutes} minutes"
+    );
+}
+
+Console.WriteLine("========================================");
+
+
+// METHODS
 
 
 DateTime CalculateDispatchTime(
-string centerName,
-DateOnly registrationDate,
-TimeOnly registrationTime)
+    string centerName,
+    DateOnly registrationDate,
+    TimeOnly registrationTime)
 {
     TimeOnly openingTime = GetOpeningTime(centerName);
     TimeOnly cutoffTime = GetCutoffTime(centerName);
-
 
     if (!IsWorkingDay(centerName, registrationDate))
     {
@@ -254,19 +456,16 @@ TimeOnly registrationTime)
         return nextWorkingDay.ToDateTime(openingTime);
     }
 
- 
     if (registrationTime < openingTime)
     {
         return registrationDate.ToDateTime(openingTime);
     }
-
 
     if (registrationTime <= cutoffTime)
     {
         return registrationDate.ToDateTime(registrationTime);
     }
 
-  
     DateOnly nextDay =
         GetNextWorkingDay(centerName, registrationDate);
 
@@ -274,25 +473,17 @@ TimeOnly registrationTime)
 }
 
 
-
-
-
-
-
-
-
-
-string getZoneId(string formatOrigin)
+string GetZoneId(string centerName)
 {
-    return formatOrigin switch
+    return centerName switch
     {
         "Berlin" => "Europe/Berlin",
-        "Cairo" => " Africa/Cairo",
+        "Cairo" => "Africa/Cairo",
         "Dubai" => "Asia/Dubai",
-        _ => throw new ArgumentException("Unknown origin")
+        _ => throw new ArgumentException("Unknown center")
     };
-
 }
+
 
 bool IsWorkingDay(string centerName, DateOnly date)
 {
@@ -300,13 +491,16 @@ bool IsWorkingDay(string centerName, DateOnly date)
 
     return centerName switch
     {
-        "Berlin" => day != DayOfWeek.Saturday &&
-                    day != DayOfWeek.Sunday,
+        "Berlin" =>
+            day != DayOfWeek.Saturday &&
+            day != DayOfWeek.Sunday,
 
-        "Cairo" => day != DayOfWeek.Friday &&
-                   day != DayOfWeek.Saturday,
+        "Cairo" =>
+            day != DayOfWeek.Friday &&
+            day != DayOfWeek.Saturday,
 
-        "Dubai" => day != DayOfWeek.Sunday,
+        "Dubai" =>
+            day != DayOfWeek.Sunday,
 
         _ => throw new ArgumentException("Unknown center")
     };
@@ -324,6 +518,7 @@ TimeOnly GetOpeningTime(string centerName)
     };
 }
 
+
 TimeOnly GetCutoffTime(string centerName)
 {
     return centerName switch
@@ -336,9 +531,21 @@ TimeOnly GetCutoffTime(string centerName)
 }
 
 
-DateOnly GetNextWorkingDay(string centerName, DateOnly registrationDate)
+TimeOnly GetClosingTime(string centerName)
 {
-    DateOnly nextDay = registrationDate.AddDays(1);
+    return centerName switch
+    {
+        "Berlin" => new TimeOnly(17, 0),
+        "Cairo" => new TimeOnly(16, 0),
+        "Dubai" => new TimeOnly(18, 0),
+        _ => throw new ArgumentException("Unknown center")
+    };
+}
+
+
+DateOnly GetNextWorkingDay(string centerName, DateOnly currentDate)
+{
+    DateOnly nextDay = currentDate.AddDays(1);
 
     while (!IsWorkingDay(centerName, nextDay))
     {
@@ -360,16 +567,6 @@ int GetDeliveryDays(string category)
     };
 }
 
-TimeOnly GetClosingTime(string centerName)
-{
-    return centerName switch
-    {
-        "Berlin" => new TimeOnly(17, 0),
-        "Cairo" => new TimeOnly(16, 0),
-        "Dubai" => new TimeOnly(18, 0),
-        _ => throw new ArgumentException("Unknown center")
-    };
-}
 
 DateTime CalculateDeliveryDeadline(
     string destinationCenter,
@@ -399,27 +596,42 @@ DateTime CalculateDeliveryDeadline(
 }
 
 
+string GetShipmentStatus(
+    bool isDelivered,
+    DateTime dispatchUtc,
+    DateTime deadlineUtc,
+    DateTime currentUtc,
+    DateTime? deliveryUtc)
+{
+    if (isDelivered)
+    {
+        if (!deliveryUtc.HasValue)
+        {
+            throw new ArgumentException("Delivery time is required.");
+        }
+
+        return deliveryUtc.Value <= deadlineUtc
+            ? "Delivered on Time"
+            : "Delivered Late";
+    }
+
+    if (currentUtc < dispatchUtc)
+    {
+        return "Scheduled";
+    }
+
+    if (currentUtc <= deadlineUtc)
+    {
+        return "In Transit";
+    }
+
+    return "Overdue";
+}
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+TimeSpan CalculateTripTime(
+    DateTime dispatchUtc,
+    DateTime deliveryUtc)
+{
+    return deliveryUtc - dispatchUtc;
+}
