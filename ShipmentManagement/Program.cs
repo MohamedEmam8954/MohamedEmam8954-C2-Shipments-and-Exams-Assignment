@@ -200,14 +200,7 @@ string acceptanceShFormat = "";
         dateFormat = registrationDate;
         hourFormat = registrationTime;
 
-        string zoneId = formatOrigin switch
-        {
-            "Berlin" => "W. Europe Standard Time",
-            "Cairo" => "Egypt Standard Time",
-            "Dubai" => "Arabian Standard Time",
-            _ => throw new ArgumentException("Unknown origin")
-        };
-
+    string zoneId = getZoneId(formatOrigin);
         TimeZoneInfo timeZoneInfo =
             TimeZoneInfo.FindSystemTimeZoneById(zoneId);
 
@@ -230,12 +223,139 @@ string acceptanceShFormat = "";
 
 
 
+DateTime CalculateDispatchTime(
+string centerName,
+DateOnly registrationDate,
+TimeOnly registrationTime)
+{
+    TimeOnly openingTime = GetOpeningTime(centerName);
+    TimeOnly cutoffTime = GetCutoffTime(centerName);
+
+
+    if (!IsWorkingDay(centerName, registrationDate))
+    {
+        DateOnly nextWorkingDay =
+            GetNextWorkingDay(centerName, registrationDate);
+
+        return nextWorkingDay.ToDateTime(openingTime);
+    }
+
+ 
+    if (registrationTime < openingTime)
+    {
+        return registrationDate.ToDateTime(openingTime);
+    }
+
+
+    if (registrationTime <= cutoffTime)
+    {
+        return registrationDate.ToDateTime(registrationTime);
+    }
+
+  
+    DateOnly nextDay =
+        GetNextWorkingDay(centerName, registrationDate);
+
+    return nextDay.ToDateTime(openingTime);
+}
 
 
 
 
 
 
+
+
+
+
+string getZoneId(string formatOrigin)
+{
+    return formatOrigin switch
+    {
+        "Berlin" => "Europe/Berlin",
+        "Cairo" => " Africa/Cairo",
+        "Dubai" => "Asia/Dubai",
+        _ => throw new ArgumentException("Unknown origin")
+    };
+
+}
+
+bool IsWorkingDay(string centerName, DateOnly date)
+{
+    DayOfWeek day = date.DayOfWeek;
+
+    return centerName switch
+    {
+        "Berlin" => day != DayOfWeek.Saturday &&
+                    day != DayOfWeek.Sunday,
+
+        "Cairo" => day != DayOfWeek.Friday &&
+                   day != DayOfWeek.Saturday,
+
+        "Dubai" => day != DayOfWeek.Sunday,
+
+        _ => throw new ArgumentException("Unknown center")
+    };
+}
+
+
+TimeOnly GetOpeningTime(string centerName)
+{
+    return centerName switch
+    {
+        "Berlin" => new TimeOnly(8, 0),
+        "Cairo" => new TimeOnly(9, 0),
+        "Dubai" => new TimeOnly(8, 0),
+        _ => throw new ArgumentException("Unknown center")
+    };
+}
+
+TimeOnly GetCutoffTime(string centerName)
+{
+    return centerName switch
+    {
+        "Berlin" => new TimeOnly(15, 0),
+        "Cairo" => new TimeOnly(14, 0),
+        "Dubai" => new TimeOnly(16, 0),
+        _ => throw new ArgumentException("Unknown center")
+    };
+}
+
+
+DateOnly GetNextWorkingDay(string centerName, DateOnly registrationDate)
+{
+    DateOnly nextDay = registrationDate.AddDays(1);
+
+    while (!IsWorkingDay(centerName, nextDay))
+    {
+        nextDay = nextDay.AddDays(1);
+    }
+
+    return nextDay;
+}
+
+
+int GetDeliveryDays(string category)
+{
+    return category switch
+    {
+        "Express" => 1,
+        "Standard" => 3,
+        "Heavy Cargo" => 5,
+        _ => throw new ArgumentException("Unknown category")
+    };
+}
+
+TimeOnly GetClosingTime(string centerName)
+{
+    return centerName switch
+    {
+        "Berlin" => new TimeOnly(17, 0),
+        "Cairo" => new TimeOnly(16, 0),
+        "Dubai" => new TimeOnly(18, 0),
+        _ => throw new ArgumentException("Unknown center")
+    };
+}
 
 
 
