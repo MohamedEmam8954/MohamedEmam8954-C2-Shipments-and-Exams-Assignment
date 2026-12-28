@@ -394,47 +394,95 @@ if (isDelivered && deliveryUtc.HasValue)
 
 
 // OUTPUT
-Console.WriteLine();
-Console.WriteLine("========================================");
-Console.WriteLine("         SHIPMENT REPORT");
-Console.WriteLine("========================================");
+// 08 OPERATIONS MANAGER
 
-Console.WriteLine($"Shipment Reference       : {acceptanceShFormat}");
-Console.WriteLine($"Customer Name            : {customerNameFormat}");
-Console.WriteLine($"Origin                   : {formatOrigin}");
-Console.WriteLine($"Destination              : {destinationFormat}");
-Console.WriteLine($"Category                 : {categoryFormat}");
+StringBuilder report = new StringBuilder();
 
-Console.WriteLine("----------------------------------------");
-Console.WriteLine("DISPATCH INFORMATION");
-Console.WriteLine("----------------------------------------");
+report.AppendLine("========================================");
+report.AppendLine("SHIPMENT REPORT");
+report.AppendLine("========================================");
 
-Console.WriteLine($"Registration Date        : {registrationDateTime:yyyy-MM-dd HH:mm}");
-Console.WriteLine($"Dispatch Time (Origin)   : {dispatchTime:yyyy-MM-dd HH:mm}");
-Console.WriteLine($"Dispatch Time (UTC)      : {dispatchUtc:yyyy-MM-dd HH:mm}");
-Console.WriteLine($"Dispatch Time (Dest.)    : {dispatchDestinationTime:yyyy-MM-dd HH:mm}");
+report.Append("Reference".PadRight(17))
+    .Append(": ")
+    .AppendLine(acceptanceShFormat);
 
-Console.WriteLine("----------------------------------------");
-Console.WriteLine("DELIVERY INFORMATION");
-Console.WriteLine("----------------------------------------");
+report.Append("Customer".PadRight(17))
+    .Append(": ")
+    .AppendLine(customerNameFormat);
 
-Console.WriteLine($"Delivery Deadline (Dest.): {deadline:yyyy-MM-dd HH:mm}");
-Console.WriteLine($"Delivery Deadline (UTC)  : {deadlineUtc:yyyy-MM-dd HH:mm}");
-Console.WriteLine($"Shipment Status          : {shipmentStatus}");
+report.Append("Route".PadRight(17))
+    .Append(": ")
+    .AppendLine($"{formatOrigin} to {destinationFormat}");
 
-if (isDelivered && deliveryLocalTime.HasValue && tripTime.HasValue)
+report.Append("Category".PadRight(17))
+    .Append(": ")
+    .AppendLine(categoryFormat);
+
+report.Append("Registered".PadRight(17))
+    .Append(": ")
+    .AppendLine($"{registrationDateTime:yyyy-MM-dd HH:mm} ({formatOrigin})");
+
+report.Append("Dispatch".PadRight(17))
+    .Append(": ")
+    .AppendLine($"{dispatchTime:yyyy-MM-dd HH:mm} ({formatOrigin})");
+
+report.Append("Dispatch UTC".PadRight(17))
+    .Append(": ")
+    .AppendLine($"{dispatchUtc:yyyy-MM-dd HH:mm} UTC");
+
+report.Append("Destination Time".PadRight(17))
+    .Append(": ")
+    .AppendLine($"{dispatchDestinationTime:yyyy-MM-dd HH:mm} ({destinationFormat})");
+
+report.Append("Deadline".PadRight(17))
+    .Append(": ")
+    .AppendLine($"{deadline:yyyy-MM-dd HH:mm} ({destinationFormat})");
+
+
+// Delivered information
+report.Append("Delivered".PadRight(17))
+    .Append(": ");
+
+if (isDelivered && deliveryLocalTime.HasValue)
 {
-    Console.WriteLine($"Actual Delivery (Local)  : {deliveryLocalTime:yyyy-MM-dd HH:mm}");
-    Console.WriteLine($"Actual Delivery (UTC)    : {deliveryUtc:yyyy-MM-dd HH:mm}");
-
-    Console.WriteLine(
-        $"Trip Duration            : {tripTime.Value.Days} days, " +
-        $"{tripTime.Value.Hours} hours, " +
-        $"{tripTime.Value.Minutes} minutes"
+    report.AppendLine(
+        $"{deliveryLocalTime.Value:yyyy-MM-dd HH:mm} ({destinationFormat})"
     );
+
+    // Trip Time
+    if (tripTime.HasValue)
+    {
+        int days = tripTime.Value.Days;
+        int hours = tripTime.Value.Hours;
+        int minutes = tripTime.Value.Minutes;
+
+        string dayText = days == 1 ? "day" : "days";
+        string hourText = hours == 1 ? "hour" : "hours";
+        string minuteText = minutes == 1 ? "minute" : "minutes";
+
+        report.Append("Trip Time".PadRight(17))
+            .Append(": ")
+            .AppendLine(
+                $"{days} {dayText}, {hours} {hourText}, {minutes} {minuteText}"
+            );
+    }
+}
+else
+{
+    report.AppendLine("not delivered yet");
 }
 
-Console.WriteLine("========================================");
+
+// Status
+report.Append("Status".PadRight(17))
+    .Append(": ")
+    .AppendLine(shipmentStatus);
+
+report.AppendLine("========================================");
+
+
+// Print the complete report one time
+Console.WriteLine(report.ToString());
 
 
 // METHODS
