@@ -165,7 +165,8 @@ string acceptanceShFormat = "";
     // Date
 
     DateOnly dateFormat;
-    TimeOnly hourFormat;
+    TimeOnly timeFormat;
+DateTime datetime;
 
     while (true)
     {
@@ -198,13 +199,13 @@ string acceptanceShFormat = "";
         }
 
         dateFormat = registrationDate;
-        hourFormat = registrationTime;
+        timeFormat = registrationTime;
 
     string zoneId = getZoneId(formatOrigin);
         TimeZoneInfo timeZoneInfo =
             TimeZoneInfo.FindSystemTimeZoneById(zoneId);
 
-        DateTime datetime = dateFormat.ToDateTime(hourFormat);
+   datetime   = dateFormat.ToDateTime(timeFormat);
 
         if (timeZoneInfo.IsInvalidTime(datetime))
         {
@@ -221,6 +222,19 @@ string acceptanceShFormat = "";
     }
 
 
+DateTime dispatchTime= CalculateDispatchTime(
+formatOrigin,
+dateFormat,
+timeFormat
+);
+
+DateTime deadline = CalculateDeliveryDeadline(
+formatOrigin,
+categoryInputFormat,
+datetime
+);
+
+Console.WriteLine(deadline);
 
 
 DateTime CalculateDispatchTime(
@@ -357,7 +371,32 @@ TimeOnly GetClosingTime(string centerName)
     };
 }
 
+DateTime CalculateDeliveryDeadline(
+    string destinationCenter,
+    string category,
+    DateTime dispatchDestinationTime)
+{
+    int deliveryDays = GetDeliveryDays(category);
 
+    DateOnly currentDate =
+        DateOnly.FromDateTime(dispatchDestinationTime);
+
+    int countedDays = 0;
+
+    while (countedDays < deliveryDays)
+    {
+        currentDate = currentDate.AddDays(1);
+
+        if (IsWorkingDay(destinationCenter, currentDate))
+        {
+            countedDays++;
+        }
+    }
+
+    TimeOnly closingTime = GetClosingTime(destinationCenter);
+
+    return currentDate.ToDateTime(closingTime);
+}
 
 
 
